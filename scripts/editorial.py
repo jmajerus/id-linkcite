@@ -87,7 +87,7 @@ def generic_context(graph, iri):
                                     ("Broader", SKOS.broader, SKOS.narrower),
                                     ("Narrower", SKOS.narrower, SKOS.broader),
                                     ("Related", SKOS.related, SKOS.related),
-                                    ("Close match", SKOS.closeMatch, None),
+                                    ("Close match", SKOS.closeMatch, SKOS.closeMatch),
                                     ("Member", SKOS.member, None), ("Member of", None, SKOS.member),
                                     ("Defined by", RDFS.isDefinedBy, None)):
         others = set(graph.objects(node, forward)) if forward else set()

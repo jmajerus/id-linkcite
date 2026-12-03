@@ -75,9 +75,6 @@ class EditorialTests(unittest.TestCase):
                          {str(NODE): "Example", str(doc): "Vocabulary", str(term): "Anti-pattern"})
         self.assertNotEqual(editorial_marker(str(NODE)), editorial_marker(str(term)))
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class GenericLinksTests(unittest.TestCase):
     """A generic page links down into its vocabulary even when the data states only the upward links."""
@@ -107,3 +104,12 @@ class GenericLinksTests(unittest.TestCase):
             ("Broader", "delivery-role"),
             ("Close match", "https://www.w3.org/TR/dpub-aria-1.1/#doc-note"),
             ("Member of", "Core")])
+
+
+    def test_close_match_stated_from_the_other_side(self):
+        self.graph.add((URIRef("https://example.org/aside"), SKOS.closeMatch, self.iasp.sidebar))
+        self.assertEqual(self.links_of(self.iasp.sidebar), [
+            ("Broader", "delivery-role"), ("Close match", "https://example.org/aside")])
+
+if __name__ == "__main__":
+    unittest.main()
