@@ -83,6 +83,7 @@ Add an entry to `vocabularies.json`: its `path` (`<work>/<vocabulary>`, or the w
 
 - IRIs in pre-1.0 ontologies are provisional and may be revised, consolidated or retired. Once an IRI is included in a formally published ontology release at version 1.0 or later, preserve that identifier permanently, even if its label changes or the resource is deprecated. Never put a version in an entity IRI.
 - Terms take slash paths (`/dehumanization/patterns/sacralization-of-procedure`); classes and properties may use a `#` vocabulary document (`/dehumanization/patterns/vocab#AntiPattern`).
+- Under `/iasp/`, the segments `scheme`, `collections`, `datatypes` and `text` are reserved for the scheme, its concept sets, its datatypes and any published text; no IASP term may use them as its slug. The build does not check this.
 - `/dehumanization/text/` is reserved for the work's own text (chapters, annexes, appendices); no vocabulary may use it. Annexes 1 and 2 are published there as PDFs (see Published texts). It is an interim home: when the book has its own domain, each page there redirects permanently rather than being mirrored. Section anchors are keyed by code or slug, never page numbers, so term pages can link into the text.
 - The published vocabulary includes its available definitions. Beyond that, only the texts listed under a work's `texts` are published; the rest of the manuscript stays private. Reader pages retain `noindex` until a separate decision is made about search-engine indexing.
 
