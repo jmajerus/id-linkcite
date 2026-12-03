@@ -91,11 +91,15 @@ def works(manifest, config):
     base = manifest['base']
     result = []
     for work in config.get('works', []):
-        # 'short' names a vocabulary within its work ("Patterns"), from the last segment of its path.
+        # A work's vocabularies are under its path (dehumanization/patterns), or one vocabulary is the work's
+        # own path (iasp). 'short' names a vocabulary within its work ("Patterns"), from the last segment of
+        # its path; one at the work's own path is just "Vocabulary".
         vocabularies = [{'href': '/' + v['home'][len(base):], 'title': v['title'], 'iri': base + v['path'],
-                         'short': v['path'].rsplit('/', 1)[-1].replace('-', ' ').capitalize(),
+                         'short': 'Vocabulary' if v['path'] == work['path']
+                         else v['path'].rsplit('/', 1)[-1].replace('-', ' ').capitalize(),
                          'resources': v['resources']}
-                        for v in manifest['vocabularies'] if v['path'].startswith(work['path'] + '/')]
+                        for v in manifest['vocabularies']
+                        if v['path'] == work['path'] or v['path'].startswith(work['path'] + '/')]
         built = {t['href']: t for t in manifest.get('texts', [])}
         texts = [{**t, **built[f"/{work['path']}/text/{t['file']}"]} for t in work.get('texts', [])]
         if vocabularies:
