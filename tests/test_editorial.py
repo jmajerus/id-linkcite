@@ -134,5 +134,20 @@ class GenericLinksTests(unittest.TestCase):
         self.graph.add((self.iasp["delivery-role"], SKOS.notation, undescribed))
         self.assertEqual(notation(self.iasp["delivery-role"]), [(None, "aside")])
 
+    def test_ordered_collection_lists_members_in_order_and_its_cells_are_not_resources(self):
+        from rdflib.namespace import RDF
+        from editorial import reader_resources
+        c = self.iasp["collections/order"]
+        cells = [URIRef(str(c) + f"#{i}") for i in (1, 2)]
+        self.graph.add((c, SKOS.member, self.iasp.sidebar))
+        self.graph.add((c, SKOS.member, self.iasp.note))
+        self.graph.add((c, SKOS.memberList, cells[0]))
+        self.graph.add((cells[0], RDF.first, self.iasp.sidebar))
+        self.graph.add((cells[0], RDF.rest, cells[1]))
+        self.graph.add((cells[1], RDF.first, self.iasp.note))
+        self.graph.add((cells[1], RDF.rest, RDF.nil))
+        self.assertEqual(self.links_of(c), [("Member", "sidebar"), ("Member", "note")])  # not IRI order
+        self.assertFalse(set(map(str, cells)) & set(reader_resources(self.graph, BASE)))
+
 if __name__ == "__main__":
     unittest.main()

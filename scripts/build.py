@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from rdflib import Dataset, Graph, Literal, Namespace, URIRef
+from rdflib import BNode, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.util import guess_format
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SKOS
 
@@ -38,6 +38,7 @@ PUBLIC_TEXT = {RDFS.label, SKOS.prefLabel, SKOS.altLabel, SKOS.notation, DCTERMS
                PC.slug, PC.status, PC.recoveryStatus, PC.termKey, PC.vocabularyName, PC.domainKey, PC.domainStatus}
 DEFINITIONS = {SKOS.definition, SKOS.scopeNote, DCTERMS.description, RDFS.comment}
 PRIVATE_LINKS = {DCTERMS.source, PC.cites}
+LIST_STRUCTURE = {SKOS.memberList, RDF.first, RDF.rest}
 
 
 def public(graph, prefix):
@@ -45,13 +46,43 @@ def public(graph, prefix):
     for s, p, o in graph:
         if not (isinstance(s, URIRef) and (str(s) == prefix or str(s).startswith((prefix + '/', prefix + '#')))):
             continue
-        if str(p).startswith(TERM):
+        if str(p).startswith(TERM) or p in LIST_STRUCTURE:  # lists only as member_lists() checks them
             continue
         if isinstance(o, URIRef):
             if p not in PRIVATE_LINKS:
                 yield s, p, o
         elif isinstance(o, Literal) and p in text:
             yield s, p, o
+    yield from member_lists(graph, prefix)
+
+
+def member_lists(graph, prefix):
+    """An ordered collection's skos:memberList, with its blank list cells named <collection>#1 … #n.
+
+    Blank nodes are otherwise never published, which would lose the order. Only a list of IRIs on a
+    public collection with a slash IRI is kept, and only a well-formed one: one memberList, blank
+    cells each with exactly one rdf:first and one rdf:rest, no cycle, ending in rdf:nil. Anything
+    else drops the whole list.
+    """
+    for collection in set(graph.subjects(SKOS.memberList)):
+        heads = list(graph.objects(collection, SKOS.memberList))
+        if not (isinstance(collection, URIRef) and '#' not in str(collection)
+                and str(collection).startswith(prefix + '/') and len(heads) == 1):
+            continue
+        cells, items, node = [], [], heads[0]
+        while isinstance(node, BNode) and node not in cells:
+            firsts, rests = list(graph.objects(node, RDF.first)), list(graph.objects(node, RDF.rest))
+            if len(firsts) != 1 or len(rests) != 1 or not isinstance(firsts[0], URIRef):
+                break
+            cells.append(node), items.append(firsts[0])
+            node = rests[0]
+        if node != RDF.nil or not cells:
+            continue
+        names = [URIRef(f'{collection}#{i}') for i in range(1, len(cells) + 1)]
+        yield collection, SKOS.memberList, names[0]
+        for i, (name, item) in enumerate(zip(names, items)):
+            yield name, RDF.first, item
+            yield name, RDF.rest, names[i + 1] if i + 1 < len(names) else RDF.nil
 
 
 def source_commit(path):
@@ -185,13 +216,13 @@ def main():
             graph.add(triple)
         # Hash IRIs (classes and properties) are described by their document, the part before the #.
         for s in set(graph.subjects()):
-            if '#' in str(s):
+            if '#' in str(s) and (s, RDF.first, None) not in graph:  # a list cell isn't a term
                 graph.add((s, RDFS.isDefinedBy, URIRef(str(s).split('#')[0])))
         documents = {o for o in graph.objects(None, RDFS.isDefinedBy)}
         for document in documents:
             if (document, None, None) not in graph:
                 graph.add((document, RDFS.label, Literal(f"{vocab['title']} vocabulary", lang='en')))
-        subjects = len(set(graph.subjects()))
+        subjects = len({s for s in graph.subjects() if (s, RDF.first, None) not in graph})  # not list cells
         print(f"{vocab['path']}: {len(graph)} of {len(source)} triples, {subjects} resources")
         manifest['vocabularies'].append({'path': vocab['path'], 'title': vocab['title'], 'home': vocab['home'],
                                          'triples': len(graph), 'resources': subjects, 'sources': sources})

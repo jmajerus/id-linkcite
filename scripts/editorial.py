@@ -41,6 +41,8 @@ def reader_resources(graph, base):
         iri = str(node)
         if not isinstance(node, URIRef) or not iri.startswith(base):
             continue
+        if (node, RDF.first, None) in graph:  # a cell of an ordered collection's member list
+            continue
         document, _, fragment = iri[len(base):].partition("#")
         if not all(SEGMENT.fullmatch(p) for p in document.split("/")) or (
                 fragment and not SEGMENT.fullmatch(fragment)):
@@ -68,6 +70,19 @@ def resource_text(graph, iri):
         result[key] = values
         seen.update(values)
     return result
+
+
+def member_list(graph, node):
+    """The items of node's skos:memberList, in order; empty if it has none or the list is broken."""
+    items, cell, seen = [], graph.value(node, SKOS.memberList), set()
+    while cell is not None and cell != RDF.nil and cell not in seen:
+        seen.add(cell)
+        first = graph.value(cell, RDF.first)
+        if first is None:
+            return []
+        items.append(first)
+        cell = graph.value(cell, RDF.rest)
+    return items if cell == RDF.nil else []
 
 
 def generic_context(graph, iri):
@@ -98,8 +113,13 @@ def generic_context(graph, iri):
         others = [o for o in others if isinstance(o, URIRef) and str(o).startswith(("https://", "http://"))]
         # A match elsewhere is named by its IRI: its last segment alone (#appendix) is ambiguous.
         name_of = str if name == "Close match" else label
-        # In IRI order, which keeps coded terms (df5-2.1, df5-2.2, …) in their order.
-        for other in sorted(others, key=str):
+        # In IRI order, which keeps coded terms (df5-2.1, df5-2.2, …) in their order; an ordered
+        # collection's members in its list's order.
+        others = sorted(others, key=str)
+        if name == "Member":
+            order = {item: i for i, item in enumerate(member_list(graph, node))}
+            others.sort(key=lambda o: order.get(o, len(order)))
+        for other in others:
             links.append({"relation": name, "iri": str(other), "label": name_of(other)})
     # A scheme's concept sets and datatypes, published under its vocabulary's path (/iasp/collections/…,
     # /iasp/datatypes/…), are linked from no concept; the scheme's page is where readers find them.
