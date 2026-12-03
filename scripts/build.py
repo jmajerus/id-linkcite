@@ -38,6 +38,7 @@ PUBLIC_TEXT = {RDFS.label, SKOS.prefLabel, SKOS.altLabel, SKOS.notation, DCTERMS
                PC.slug, PC.status, PC.recoveryStatus, PC.termKey, PC.vocabularyName, PC.domainKey, PC.domainStatus}
 DEFINITIONS = {SKOS.definition, SKOS.scopeNote, DCTERMS.description, RDFS.comment}
 PRIVATE_LINKS = {DCTERMS.source, PC.cites}
+LIST_STRUCTURE = {SKOS.memberList, RDF.first, RDF.rest}
 
 
 def public(graph, prefix):
@@ -45,7 +46,7 @@ def public(graph, prefix):
     for s, p, o in graph:
         if not (isinstance(s, URIRef) and (str(s) == prefix or str(s).startswith((prefix + '/', prefix + '#')))):
             continue
-        if str(p).startswith(TERM):
+        if str(p).startswith(TERM) or p in LIST_STRUCTURE:  # lists only as member_lists() checks them
             continue
         if isinstance(o, URIRef):
             if p not in PRIVATE_LINKS:
@@ -59,19 +60,22 @@ def member_lists(graph, prefix):
     """An ordered collection's skos:memberList, with its blank list cells named <collection>#1 … #n.
 
     Blank nodes are otherwise never published, which would lose the order. Only a list of IRIs on a
-    public collection with a slash IRI is kept; anything else in the list drops the whole list.
+    public collection with a slash IRI is kept, and only a well-formed one: one memberList, blank
+    cells each with exactly one rdf:first and one rdf:rest, no cycle, ending in rdf:nil. Anything
+    else drops the whole list.
     """
-    for collection, head in graph.subject_objects(SKOS.memberList):
+    for collection in set(graph.subjects(SKOS.memberList)):
+        heads = list(graph.objects(collection, SKOS.memberList))
         if not (isinstance(collection, URIRef) and '#' not in str(collection)
-                and str(collection).startswith(prefix + '/')):
+                and str(collection).startswith(prefix + '/') and len(heads) == 1):
             continue
-        cells, items, node = [], [], head
-        while isinstance(node, BNode) and len(cells) <= len(graph):
-            first, rest = graph.value(node, RDF.first), graph.value(node, RDF.rest)
-            if not isinstance(first, URIRef) or rest is None:
+        cells, items, node = [], [], heads[0]
+        while isinstance(node, BNode) and node not in cells:
+            firsts, rests = list(graph.objects(node, RDF.first)), list(graph.objects(node, RDF.rest))
+            if len(firsts) != 1 or len(rests) != 1 or not isinstance(firsts[0], URIRef):
                 break
-            cells.append(node), items.append(first)
-            node = rest
+            cells.append(node), items.append(firsts[0])
+            node = rests[0]
         if node != RDF.nil or not cells:
             continue
         names = [URIRef(f'{collection}#{i}') for i in range(1, len(cells) + 1)]

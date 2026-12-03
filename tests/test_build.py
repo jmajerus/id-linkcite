@@ -64,5 +64,24 @@ class MemberListTests(unittest.TestCase):
         self.assertEqual(set(public(self.graph(["part", Literal("x")]), BASE + "iasp")), set())
         self.assertEqual(set(public(self.graph(["part"], BASE + "other/collections/c"), BASE + "iasp")), set())
 
+    def test_malformed_lists_publish_nothing_of_the_list(self):
+        from rdflib import URIRef
+        from rdflib.namespace import RDF, SKOS
+        from build import public
+        c, part = URIRef(BASE + "iasp/collections/order"), URIRef(BASE + "iasp/part")
+        broken = {
+            "two firsts": lambda g, head: g.add((head, RDF.first, part)),
+            "two rests": lambda g, head: g.add((head, RDF.rest, head)),
+            "a cycle": lambda g, head: (g.remove((head, RDF.rest, None)), g.add((head, RDF.rest, head))),
+            "an IRI head": lambda g, head: (g.remove((c, SKOS.memberList, None)), g.add((c, SKOS.memberList, RDF.nil))),
+            "an IRI cell": lambda g, head: (g.remove((c, SKOS.memberList, None)), g.add((c, SKOS.memberList, URIRef(str(c) + "#x"))),
+                                            g.add((URIRef(str(c) + "#x"), RDF.first, part)), g.add((URIRef(str(c) + "#x"), RDF.rest, RDF.nil))),
+        }
+        for name, damage in broken.items():
+            g = self.graph(["front-matter", "appendix"])
+            damage(g, g.value(c, SKOS.memberList))
+            listed = {t for t in public(g, BASE + "iasp") if t[1] in (SKOS.memberList, RDF.first, RDF.rest)}
+            self.assertEqual(listed, set(), name)
+
 if __name__ == "__main__":
     unittest.main()
