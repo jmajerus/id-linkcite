@@ -111,5 +111,25 @@ class GenericLinksTests(unittest.TestCase):
         self.assertEqual(self.links_of(self.iasp.sidebar), [
             ("Broader", "delivery-role"), ("Close match", "https://example.org/aside")])
 
+    def test_scheme_lists_its_collections_and_datatypes(self):
+        from rdflib.namespace import RDF
+        pandoc = self.iasp["datatypes/pandoc-class"]
+        self.graph.add((self.iasp.scheme, RDF.type, SKOS.ConceptScheme))
+        self.graph.add((self.iasp["collections/core"], RDF.type, SKOS.Collection))
+        self.graph.add((pandoc, RDF.type, RDFS.Datatype))
+        self.graph.add((pandoc, RDFS.label, Literal("Pandoc class token")))
+        self.graph.add((URIRef(BASE + "other/collections/x"), RDF.type, SKOS.Collection))  # another vocabulary's
+        self.assertEqual(self.links_of(self.iasp.scheme)[-2:], [("Collection", "Core"), ("Datatype", "Pandoc class token")])
+
+    def test_notation_links_to_its_datatype_here_and_is_plain_otherwise(self):
+        from editorial import generic_context
+        pandoc = self.iasp["datatypes/pandoc-class"]
+        self.graph.add((pandoc, RDFS.label, Literal("Pandoc class token")))
+        self.graph.add((self.iasp.note, SKOS.notation, Literal("note", datatype=pandoc)))
+        self.graph.add((self.iasp.sidebar, SKOS.notation, Literal("SB")))
+        notation = lambda n: [(l["iri"], l["label"]) for l in generic_context(self.graph, str(n))["resource_links"] if l["relation"] == "Notation"]
+        self.assertEqual(notation(self.iasp.note), [(str(pandoc), "note (Pandoc class token)")])
+        self.assertEqual(notation(self.iasp.sidebar), [(None, "SB")])
+
 if __name__ == "__main__":
     unittest.main()

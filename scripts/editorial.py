@@ -11,6 +11,8 @@ from rdflib.namespace import DCTERMS, RDF, RDFS, SKOS
 # EDITOR_HINT_COOKIE on .linkcite.org, which reader pages check to show their Edit links.
 EDITOR_URL = "https://id-editorial.linkcite.org/admin"
 EDITOR_HINT_COOKIE = "linkcite_editor"
+# A datatype under this site has its own page, so a notation of that type links to it.
+SITE = "https://id.linkcite.org/"
 SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._~-]*")
 TAGS = {"p", "h2", "h3", "h4", "h5", "h6", "strong", "em", "b", "i", "a",
         "ul", "ol", "li", "blockquote", "pre", "code", "hr", "br",
@@ -99,4 +101,23 @@ def generic_context(graph, iri):
         # In IRI order, which keeps coded terms (df5-2.1, df5-2.2, …) in their order.
         for other in sorted(others, key=str):
             links.append({"relation": name, "iri": str(other), "label": name_of(other)})
+    # A scheme's concept sets and datatypes, published under its vocabulary's path (/iasp/collections/…,
+    # /iasp/datatypes/…), are linked from no concept; the scheme's page is where readers find them.
+    # Only a vocabulary's own <path>/scheme: other schemes in the same folder (the patterns' kinds,
+    # scopes and types) don't own what sits beside them.
+    if (node, RDF.type, SKOS.ConceptScheme) in graph and iri.endswith("/scheme"):
+        vocabulary = iri.rsplit("/", 1)[0] + "/"
+        for name, types in (("Collection", (SKOS.Collection, SKOS.OrderedCollection)), ("Datatype", (RDFS.Datatype,))):
+            found = {s for t in types for s in graph.subjects(RDF.type, t)
+                     if isinstance(s, URIRef) and str(s).startswith(vocabulary)}
+            for other in sorted(found, key=str):
+                links.append({"relation": name, "iri": str(other), "label": label(other)})
+    # A notation is shown with its datatype, linked when the datatype has a page here (pandoc-class).
+    for value in sorted(graph.objects(node, SKOS.notation), key=str):
+        if isinstance(value, Literal):
+            datatype = value.datatype
+            if datatype and str(datatype).startswith(SITE):
+                links.append({"relation": "Notation", "iri": str(datatype), "label": f"{value} ({label(datatype)})"})
+            else:
+                links.append({"relation": "Notation", "iri": None, "label": str(value)})
     return {"iri": iri, "label": label(node), "resource_links": links}
