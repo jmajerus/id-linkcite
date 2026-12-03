@@ -77,3 +77,33 @@ class EditorialTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GenericLinksTests(unittest.TestCase):
+    """A generic page links down into its vocabulary even when the data states only the upward links."""
+
+    def setUp(self):
+        from editorial import generic_context
+        iasp = Namespace(BASE + "iasp/")
+        self.iasp, self.links_of = iasp, lambda n: [(l["relation"], l["label"]) for l in generic_context(self.graph, str(n))["resource_links"]]
+        g = self.graph = Graph()
+        for slug in ("delivery-role", "note", "sidebar"):
+            g.add((iasp[slug], SKOS.prefLabel, Literal(slug)))
+        g.add((iasp.scheme, SKOS.hasTopConcept, iasp["delivery-role"]))
+        g.add((iasp.note, SKOS.broader, iasp["delivery-role"]))
+        g.add((iasp.sidebar, SKOS.broader, iasp["delivery-role"]))
+        g.add((iasp["collections/core"], SKOS.member, iasp.note))
+        g.add((iasp["collections/core"], SKOS.prefLabel, Literal("Core")))
+        g.add((iasp.note, SKOS.closeMatch, URIRef("https://www.w3.org/TR/dpub-aria-1.1/#doc-note")))
+
+    def test_scheme_links_to_its_top_concepts(self):
+        self.assertEqual(self.links_of(self.iasp.scheme), [("Top concept", "delivery-role")])
+
+    def test_narrower_terms_from_their_broader_links(self):
+        self.assertEqual(self.links_of(self.iasp["delivery-role"]), [("Narrower", "note"), ("Narrower", "sidebar")])
+
+    def test_term_links_up_to_its_collections_and_out_to_matches(self):
+        self.assertEqual(self.links_of(self.iasp.note), [
+            ("Broader", "delivery-role"),
+            ("Close match", "https://www.w3.org/TR/dpub-aria-1.1/#doc-note"),
+            ("Member of", "Core")])
