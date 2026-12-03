@@ -59,7 +59,7 @@
       "sources": [
         "../terminology-mcp/vocabularies/iasp.ttl"
       ],
-      "build": "Consume the committed projection; to regenerate, run node tools/export_skos.mjs iasp vocabularies/iasp.ttl --version-info 0.1 in terminology-mcp."
+      "build": "Consume the committed projection; to regenerate, run node tools/export_skos.mjs iasp vocabularies/iasp.ttl --version-info 0.1 --append vocabularies/iasp-extra.ttl in terminology-mcp."
     },
     {
       "path": "index",
