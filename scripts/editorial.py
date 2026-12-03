@@ -77,12 +77,26 @@ def generic_context(graph, iri):
                 return values[0]
         return str(n).rsplit("#", 1)[-1].rsplit("/", 1)[-1]
 
+    # Each relation reads its predicate forwards and, where a vocabulary may state only the other
+    # direction, its inverse backwards: a scheme often has only skos:broader, so a term's narrower
+    # terms are the ones whose broader is this term, and a collection's members say nothing of it.
+    # Without the inverses a page has no way down into its vocabulary.
     links = []
-    for name, predicate in (("Type", RDF.type), ("Scheme", SKOS.inScheme),
-                            ("Broader", SKOS.broader), ("Narrower", SKOS.narrower),
-                            ("Related", SKOS.related), ("Member", SKOS.member),
-                            ("Defined by", RDFS.isDefinedBy)):
-        for other in sorted(set(graph.objects(node, predicate))):
-            if isinstance(other, URIRef) and str(other).startswith(("https://", "http://")):
-                links.append({"relation": name, "iri": str(other), "label": label(other)})
+    for name, forward, backward in (("Type", RDF.type, None), ("Scheme", SKOS.inScheme, None),
+                                    ("Top concept", SKOS.hasTopConcept, SKOS.topConceptOf),
+                                    ("Broader", SKOS.broader, SKOS.narrower),
+                                    ("Narrower", SKOS.narrower, SKOS.broader),
+                                    ("Related", SKOS.related, SKOS.related),
+                                    ("Close match", SKOS.closeMatch, SKOS.closeMatch),
+                                    ("Member", SKOS.member, None), ("Member of", None, SKOS.member),
+                                    ("Defined by", RDFS.isDefinedBy, None)):
+        others = set(graph.objects(node, forward)) if forward else set()
+        if backward:
+            others |= set(graph.subjects(backward, node))
+        others = [o for o in others if isinstance(o, URIRef) and str(o).startswith(("https://", "http://"))]
+        # A match elsewhere is named by its IRI: its last segment alone (#appendix) is ambiguous.
+        name_of = str if name == "Close match" else label
+        # In IRI order, which keeps coded terms (df5-2.1, df5-2.2, …) in their order.
+        for other in sorted(others, key=str):
+            links.append({"relation": name, "iri": str(other), "label": name_of(other)})
     return {"iri": iri, "label": label(node), "resource_links": links}
