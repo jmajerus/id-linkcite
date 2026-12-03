@@ -116,7 +116,8 @@ def generic_context(graph, iri):
     for value in sorted(graph.objects(node, SKOS.notation), key=str):
         if isinstance(value, Literal):
             datatype = value.datatype
-            if datatype and str(datatype).startswith(SITE):
+            # Only a datatype described here has a page; another IRI under the site would be a dead link.
+            if datatype and str(datatype).startswith(SITE) and (datatype, None, None) in graph:
                 links.append({"relation": "Notation", "iri": str(datatype), "label": f"{value} ({label(datatype)})"})
             else:
                 links.append({"relation": "Notation", "iri": None, "label": str(value)})

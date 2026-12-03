@@ -130,6 +130,9 @@ class GenericLinksTests(unittest.TestCase):
         notation = lambda n: [(l["iri"], l["label"]) for l in generic_context(self.graph, str(n))["resource_links"] if l["relation"] == "Notation"]
         self.assertEqual(notation(self.iasp.note), [(str(pandoc), "note (Pandoc class token)")])
         self.assertEqual(notation(self.iasp.sidebar), [(None, "SB")])
+        undescribed = Literal("aside", datatype=self.iasp["datatypes/undescribed"])  # under the site, but no page
+        self.graph.add((self.iasp["delivery-role"], SKOS.notation, undescribed))
+        self.assertEqual(notation(self.iasp["delivery-role"]), [(None, "aside")])
 
 if __name__ == "__main__":
     unittest.main()
