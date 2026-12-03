@@ -8,6 +8,7 @@ The vocabularies themselves live in their own repositories, which stay the sourc
 |---|---|---|
 | `/dehumanization/patterns` | Dehumanization Patterns | `dehumanization-patterns` (the ontology and its SKOS projection) |
 | `/dehumanization/frameworks` | Dehumanization Frameworks | `dehumanization-frameworks` (committed `dehumanization-frameworks.ttl`; derived from the manuscript) |
+| `/iasp` | Informative Authoring Semantics Profile (v0.1) | `terminology-mcp` (committed `vocabularies/iasp.ttl`, exported from its `iasp` scheme) |
 | `/index` | Concept Index (draft, not yet published) | `terminology-mcp/tmp/concept-index` |
 
 Until November 2026 the patterns and frameworks were at `/patterns` and `/frameworks`. Those addresses redirect permanently (`trifid/plugins/redirects.js`, configured in `trifid/config.yaml`), and `sql/002-dehumanization-namespace.sql` moved their editorial content.
@@ -76,7 +77,7 @@ In the manuscript repository, the VS Code tasks "Build Annex 1 + publish" and "B
 
 ## Adding a vocabulary
 
-Add an entry to `vocabularies.json`: its `path` (`<work>/<vocabulary>`, which must not already be in use), a `title`, its `home` IRI, its `sources`, and how to rebuild them. Every subject in its sources must already be under `https://id.linkcite.org/<path>`. A vocabulary for a new work also needs the work in `works`: its `path` (one segment), a short `label` for page headers, a `title` and a `description`. The work's page and its card on the front page are generated from these.
+Add an entry to `vocabularies.json`: its `path` (`<work>/<vocabulary>`, or the work's own path for a work with a single vocabulary, such as `iasp`; it must not already be in use), a `title`, its `home` IRI, its `sources`, and how to rebuild them. Every subject in its sources must already be under `https://id.linkcite.org/<path>`. A vocabulary for a new work also needs the work in `works`: its `path` (one segment), a short `label` for page headers, a `title` and a `description`. The work's page and its card on the front page are generated from these.
 
 ## Rules for IRIs
 
