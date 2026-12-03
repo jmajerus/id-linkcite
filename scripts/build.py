@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from rdflib import Dataset, Graph, Literal, Namespace, URIRef
+from rdflib import BNode, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.util import guess_format
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SKOS
 
@@ -52,6 +52,33 @@ def public(graph, prefix):
                 yield s, p, o
         elif isinstance(o, Literal) and p in text:
             yield s, p, o
+    yield from member_lists(graph, prefix)
+
+
+def member_lists(graph, prefix):
+    """An ordered collection's skos:memberList, with its blank list cells named <collection>#1 … #n.
+
+    Blank nodes are otherwise never published, which would lose the order. Only a list of IRIs on a
+    public collection with a slash IRI is kept; anything else in the list drops the whole list.
+    """
+    for collection, head in graph.subject_objects(SKOS.memberList):
+        if not (isinstance(collection, URIRef) and '#' not in str(collection)
+                and str(collection).startswith(prefix + '/')):
+            continue
+        cells, items, node = [], [], head
+        while isinstance(node, BNode) and len(cells) <= len(graph):
+            first, rest = graph.value(node, RDF.first), graph.value(node, RDF.rest)
+            if not isinstance(first, URIRef) or rest is None:
+                break
+            cells.append(node), items.append(first)
+            node = rest
+        if node != RDF.nil or not cells:
+            continue
+        names = [URIRef(f'{collection}#{i}') for i in range(1, len(cells) + 1)]
+        yield collection, SKOS.memberList, names[0]
+        for i, (name, item) in enumerate(zip(names, items)):
+            yield name, RDF.first, item
+            yield name, RDF.rest, names[i + 1] if i + 1 < len(names) else RDF.nil
 
 
 def source_commit(path):
@@ -185,13 +212,13 @@ def main():
             graph.add(triple)
         # Hash IRIs (classes and properties) are described by their document, the part before the #.
         for s in set(graph.subjects()):
-            if '#' in str(s):
+            if '#' in str(s) and (s, RDF.first, None) not in graph:  # a list cell isn't a term
                 graph.add((s, RDFS.isDefinedBy, URIRef(str(s).split('#')[0])))
         documents = {o for o in graph.objects(None, RDFS.isDefinedBy)}
         for document in documents:
             if (document, None, None) not in graph:
                 graph.add((document, RDFS.label, Literal(f"{vocab['title']} vocabulary", lang='en')))
-        subjects = len(set(graph.subjects()))
+        subjects = len({s for s in graph.subjects() if (s, RDF.first, None) not in graph})  # not list cells
         print(f"{vocab['path']}: {len(graph)} of {len(source)} triples, {subjects} resources")
         manifest['vocabularies'].append({'path': vocab['path'], 'title': vocab['title'], 'home': vocab['home'],
                                          'triples': len(graph), 'resources': subjects, 'sources': sources})
