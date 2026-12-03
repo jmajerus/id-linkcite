@@ -112,7 +112,7 @@ def generic_context(graph, iri):
                      if isinstance(s, URIRef) and str(s).startswith(vocabulary)}
             for other in sorted(found, key=str):
                 links.append({"relation": name, "iri": str(other), "label": label(other)})
-    # A notation is shown with its datatype, linked when the datatype has a page here (pandoc-class).
+    # A notation is shown with its datatype, linked when the datatype has a page here (class-token).
     for value in sorted(graph.objects(node, SKOS.notation), key=str):
         if isinstance(value, Literal):
             datatype = value.datatype

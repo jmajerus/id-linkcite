@@ -113,22 +113,22 @@ class GenericLinksTests(unittest.TestCase):
 
     def test_scheme_lists_its_collections_and_datatypes(self):
         from rdflib.namespace import RDF
-        pandoc = self.iasp["datatypes/pandoc-class"]
+        token = self.iasp["datatypes/class-token"]
         self.graph.add((self.iasp.scheme, RDF.type, SKOS.ConceptScheme))
         self.graph.add((self.iasp["collections/core"], RDF.type, SKOS.Collection))
-        self.graph.add((pandoc, RDF.type, RDFS.Datatype))
-        self.graph.add((pandoc, RDFS.label, Literal("Pandoc class token")))
+        self.graph.add((token, RDF.type, RDFS.Datatype))
+        self.graph.add((token, RDFS.label, Literal("IASP class token")))
         self.graph.add((URIRef(BASE + "other/collections/x"), RDF.type, SKOS.Collection))  # another vocabulary's
-        self.assertEqual(self.links_of(self.iasp.scheme)[-2:], [("Collection", "Core"), ("Datatype", "Pandoc class token")])
+        self.assertEqual(self.links_of(self.iasp.scheme)[-2:], [("Collection", "Core"), ("Datatype", "IASP class token")])
 
     def test_notation_links_to_its_datatype_here_and_is_plain_otherwise(self):
         from editorial import generic_context
-        pandoc = self.iasp["datatypes/pandoc-class"]
-        self.graph.add((pandoc, RDFS.label, Literal("Pandoc class token")))
-        self.graph.add((self.iasp.note, SKOS.notation, Literal("note", datatype=pandoc)))
+        token = self.iasp["datatypes/class-token"]
+        self.graph.add((token, RDFS.label, Literal("IASP class token")))
+        self.graph.add((self.iasp.note, SKOS.notation, Literal("note", datatype=token)))
         self.graph.add((self.iasp.sidebar, SKOS.notation, Literal("SB")))
         notation = lambda n: [(l["iri"], l["label"]) for l in generic_context(self.graph, str(n))["resource_links"] if l["relation"] == "Notation"]
-        self.assertEqual(notation(self.iasp.note), [(str(pandoc), "note (Pandoc class token)")])
+        self.assertEqual(notation(self.iasp.note), [(str(token), "note (IASP class token)")])
         self.assertEqual(notation(self.iasp.sidebar), [(None, "SB")])
         undescribed = Literal("aside", datatype=self.iasp["datatypes/undescribed"])  # under the site, but no page
         self.graph.add((self.iasp["delivery-role"], SKOS.notation, undescribed))
