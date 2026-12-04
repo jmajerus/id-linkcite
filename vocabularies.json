@@ -23,13 +23,21 @@
       "text_license": {
         "name": "CC BY-NC 4.0",
         "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      "data_license": {
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
       }
     },
     {
       "path": "iasp",
       "label": "IASP",
       "title": "Informative Authoring Semantics Profile",
-      "description": "An authoring vocabulary for what passages of nonfiction are doing: delivery roles such as note, sidebar and bridge, and modifiers such as insight and example."
+      "description": "An authoring vocabulary for what passages of nonfiction are doing: delivery roles such as note, sidebar and bridge, and modifiers such as insight and example.",
+      "data_license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      }
     }
   ],
   "vocabularies": [

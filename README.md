@@ -90,4 +90,6 @@ Add an entry to `vocabularies.json`: its `path` (`<work>/<vocabulary>`, or the w
 ## Licensing
 
 - **Software** (the scripts, configuration and deployment files here): [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-- **Data** (the vocabulary descriptions published at `https://id.linkcite.org/`): [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](LICENSE-DATA.md).
+- **Data** (the vocabulary descriptions published at `https://id.linkcite.org/`): each work's vocabularies have their own licence, set by `data_license` in `vocabularies.json`, shown in the footer of their pages, and stated as `dct:license` on the scheme where its source says so.
+  - Dehumanization (patterns, frameworks): [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](LICENSE-DATA.md).
+  - IASP: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).

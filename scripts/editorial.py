@@ -106,13 +106,13 @@ def generic_context(graph, iri):
                                     ("Related", SKOS.related, SKOS.related),
                                     ("Close match", SKOS.closeMatch, SKOS.closeMatch),
                                     ("Member", SKOS.member, None), ("Member of", None, SKOS.member),
-                                    ("Defined by", RDFS.isDefinedBy, None)):
+                                    ("Defined by", RDFS.isDefinedBy, None), ("License", DCTERMS.license, None)):
         others = set(graph.objects(node, forward)) if forward else set()
         if backward:
             others |= set(graph.subjects(backward, node))
         others = [o for o in others if isinstance(o, URIRef) and str(o).startswith(("https://", "http://"))]
         # A match elsewhere is named by its IRI: its last segment alone (#appendix) is ambiguous.
-        name_of = str if name == "Close match" else label
+        name_of = str if name in ("Close match", "License") else label
         # In IRI order, which keeps coded terms (df5-2.1, df5-2.2, …) in their order; an ordered
         # collection's members in its list's order.
         others = sorted(others, key=str)

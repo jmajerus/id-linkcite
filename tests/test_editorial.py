@@ -149,5 +149,10 @@ class GenericLinksTests(unittest.TestCase):
         self.assertEqual(self.links_of(c), [("Member", "sidebar"), ("Member", "note")])  # not IRI order
         self.assertFalse(set(map(str, cells)) & set(reader_resources(self.graph, BASE)))
 
+    def test_scheme_links_to_its_license_by_iri(self):
+        cc_by = URIRef("https://creativecommons.org/licenses/by/4.0/")
+        self.graph.add((self.iasp.scheme, DCTERMS.license, cc_by))
+        self.assertIn(("License", str(cc_by)), self.links_of(self.iasp.scheme))
+
 if __name__ == "__main__":
     unittest.main()
